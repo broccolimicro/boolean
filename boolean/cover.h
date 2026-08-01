@@ -72,7 +72,7 @@ struct cover
 	cover without(vector<int> uids);
 	void cofactor(const cube &s2);
 	void cofactor(int uid, int val);
-	float partition(cover &left, cover &right);
+	float partition(cover &left, cover &right) const;
 
 	cover &espresso();
 	cover &minimize();
@@ -106,6 +106,14 @@ struct cover
 	}
 
 	void apply(const Mapping<int> &m);
+
+	std::string to_string(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_string_xfactor(ucs::ConstNetlist nets=ucs::ConstNetlist(), int op=1) const;
+	std::string to_string_hfactor(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_action(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_action_xfactor(ucs::ConstNetlist nets=ucs::ConstNetlist(), int op=1) const;
+	std::string to_action_hfactor(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_debug() const;
 };
 
 ostream &operator<<(ostream &os, cover m);

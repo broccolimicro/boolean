@@ -981,14 +981,90 @@ void cube::apply(const Mapping<int> &m) {
 	values = result.values;
 }
 
+std::string cube::to_string(ucs::ConstNetlist nets) const {
+	std::string result;
+	if (nets.empty()) {
+		for (int i = 0; i < size()*16; i++) {
+			int v = get(i);
+			if (v >= 2) {
+				continue;
+			}
+			if (not result.empty()) {
+				result.push_back('&');
+			}
+			switch (v) {
+			case -1: result.push_back('?'); break;
+			case  0: result.push_back('~'); break;
+			default: break;
+			}
+			result.push_back('v');
+			result += ::to_string(i);
+		}
+	} else {
+		for (int i = 0; i < size()*16; i++) {
+			int v = get(i);
+			if (v >= 2) {
+				continue;
+			}
+			if (not result.empty()) {
+				result.push_back('&');
+			}
+			switch (v) {
+			case -1: result.push_back('?'); break;
+			case  0: result.push_back('~'); break;
+			default: break;
+			}
+			result += nets.netAt(i);
+		}
+	}
+	return result;
+}
+
+std::string cube::to_action(ucs::ConstNetlist nets) const {
+	static const char c[3] = {'~', '-', '+'};
+	std::string result;
+	if (nets.empty()) {
+		for (int i = 0; i < size()*16; i++) {
+			int v = get(i);
+			if (v >= 2) {
+				continue;
+			}
+			if (not result.empty()) {
+				result.push_back(',');
+			}
+			result.push_back('v');
+			result += ::to_string(i);
+			result.push_back(c[v+1]);
+		}
+	} else {
+		for (int i = 0; i < size()*16; i++) {
+			int v = get(i);
+			if (v >= 2) {
+				continue;
+			}
+			if (not result.empty()) {
+				result.push_back(',');
+			}
+			result += nets.netAt(i);
+			result.push_back(c[v+1]);
+		}
+	}
+	return result;
+}
+
+std::string cube::to_debug() const {
+	static const char c[4] = {'X', '0', '1', '-'};
+	std::string result;
+	result.push_back('[');
+	for (int i = 0; i < size()*16; i++)
+		result.push_back(c[get(i)+1]);
+	result.push_back(']');
+	return result;
+}
+
 // Print a raw but human readable representation of this cube to the stream.
-ostream &operator<<(ostream &os, cube m)
-{
-	char c[4] = {'X', '0', '1', '-'};
-	os.put('[');
-	for (int i = 0; i < m.size()*16; i++)
-		os.put(c[m.get(i)+1]);
-	os.put(']');
+ostream &operator<<(ostream &os, cube m) {
+	os << m.to_debug();
 	return os;
 }
 

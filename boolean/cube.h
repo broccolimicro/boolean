@@ -4,6 +4,7 @@
 #include <iostream>
 
 #include <common/mapping.h>
+#include <common/net.h>
 
 using std::vector;
 using std::ostream;
@@ -124,6 +125,10 @@ struct cube
 	}
 
 	void apply(const Mapping<int> &m);
+
+	std::string to_string(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_action(ucs::ConstNetlist nets=ucs::ConstNetlist()) const;
+	std::string to_debug() const;
 };
 
 ostream &operator<<(ostream &os, cube m);

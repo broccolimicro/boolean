@@ -497,8 +497,7 @@ void cover::cofactor(int uid, int val)
 		erase(begin() + w, end());
 }
 
-float cover::partition(cover &left, cover &right)
-{
+float cover::partition(cover &left, cover &right) const {
 	struct node;
 
 	struct arc
@@ -809,13 +808,238 @@ void cover::apply(const Mapping<int> &m) {
 	}
 }
 
-ostream &operator<<(ostream &os, cover m)
-{
-	for (int i = 0; i < m.size(); i++)
-		os << m[i] << " ";
-	if (m.size() == 0)
-		os << "0";
+std::string cover::to_string(ucs::ConstNetlist nets) const {
+	if (size() == 0) {
+		return "gnd";
+	}
 
+	std::string result;
+	for (int i = 0; i < size(); i++) {
+		if (i != 0) {
+			result.push_back('|');
+		}
+		result += at(i).to_string(nets);
+	}
+	return result;
+}
+
+std::string cover::to_string_xfactor(ucs::ConstNetlist nets, int op) const {
+	enum {
+		AND = 0,
+		OR = 1
+	};
+
+	std::string result;
+	boolean::cover nc = ~*this;
+	if (cubes.size() == 0) {
+		result += "gnd";
+	} else if (nc.cubes.size() == 0) {
+		result += "vdd";
+	} else if (cubes.size() == 1 or nc.cubes.size() == 1) {
+		if (op == AND) {
+			result += nc.to_string(nets);
+		} else {
+			result += to_string(nets);
+		}
+	} else {
+		boolean::cover c_left, c_right, nc_left, nc_right;
+		float c_weight, nc_weight;
+
+		c_weight = partition(c_left, c_right);
+		nc_weight = nc.partition(nc_left, nc_right);
+
+		if (c_weight <= nc_weight) {
+			if (op == AND) {
+				result.push_back('(');
+				result += c_left.to_string_xfactor(nets, op);
+				result.push_back(')');
+				result.push_back('&');
+				result.push_back('(');
+				result += c_right.to_string_xfactor(nets, op);
+				result.push_back(')');
+			} else {
+				result += c_left.to_string_xfactor(nets, op);
+				result.push_back('|');
+				result += c_right.to_string_xfactor(nets, op);
+			}
+		} else if (nc_weight < c_weight) {
+			op = (op == AND ? OR : AND);
+			if (op == AND) {
+				result.push_back('(');
+				result += nc_left.to_string_xfactor(nets, op);
+				result.push_back(')');
+				result.push_back('&');
+				result.push_back('(');
+				result += nc_right.to_string_xfactor(nets, op);
+				result.push_back(')');
+			} else {
+				result += nc_left.to_string_xfactor(nets, op);
+				result.push_back('|');
+				result += nc_right.to_string_xfactor(nets, op);
+			}
+		}
+	}
+
+	return result;
+}
+
+std::string cover::to_string_hfactor(ucs::ConstNetlist nets) const {
+	std::string result;
+	if (is_null()) {
+		result += "gnd";
+	} else if (is_tautology()) {
+		result += "vdd";
+	} else if (cubes.size() == 1) {
+		result += cubes[0].to_string(nets);
+	} else {
+		boolean::cube common = supercube();
+		if (common == 1) {
+			boolean::cover c_left, c_right;
+			partition(c_left, c_right);
+
+			result += c_left.to_string_hfactor(nets);
+			result.push_back('|');
+			result += c_right.to_string_hfactor(nets);
+		} else {
+			boolean::cover c = *this;
+			c.cofactor(common);
+
+			result += common.to_string(nets);
+			result.push_back('&');
+			result.push_back('(');
+			result += c.to_string_hfactor(nets);
+			result.push_back(')');
+		}
+	}
+
+	return result;
+}
+
+std::string cover::to_action(ucs::ConstNetlist nets) const {
+	if (size() == 0) {
+		return "skip";
+	}
+
+	std::string result;
+	for (int i = 0; i < size(); i++) {
+		if (i != 0) {
+			result.push_back(':');
+		}
+		result += at(i).to_action(nets);
+	}
+	return result;
+}
+
+std::string cover::to_action_xfactor(ucs::ConstNetlist nets, int op) const {
+	enum {
+		AND = 0,
+		OR = 1
+	};
+
+	std::string result;
+	boolean::cover nc = ~*this;
+	if (cubes.size() == 0) {
+		result += "[gnd]";
+	} else if (nc.cubes.size() == 0) {
+		result += "skip";
+	} else if (cubes.size() == 1 or nc.cubes.size() == 1) {
+		if (op == AND) {
+			result += nc.to_action(nets);
+		} else {
+			result += to_action(nets);
+		}
+	} else {
+		boolean::cover c_left, c_right, nc_left, nc_right;
+		float c_weight, nc_weight;
+
+		c_weight = partition(c_left, c_right);
+		nc_weight = nc.partition(nc_left, nc_right);
+
+		if (c_weight <= nc_weight) {
+			if (op == AND) {
+				result.push_back('(');
+				result += c_left.to_action_xfactor(nets, op);
+				result.push_back(')');
+				result.push_back(',');
+				result.push_back('(');
+				result += c_right.to_action_xfactor(nets, op);
+				result.push_back(')');
+			} else {
+				result += c_left.to_action_xfactor(nets, op);
+				result.push_back(':');
+				result += c_right.to_action_xfactor(nets, op);
+			}
+		} else if (nc_weight < c_weight) {
+			op = (op == AND ? OR : AND);
+			if (op == AND) {
+				result.push_back('(');
+				result += nc_left.to_action_xfactor(nets, op);
+				result.push_back(')');
+				result.push_back(',');
+				result.push_back('(');
+				result += nc_right.to_action_xfactor(nets, op);
+				result.push_back(')');
+			} else {
+				result += nc_left.to_action_xfactor(nets, op);
+				result.push_back(':');
+				result += nc_right.to_action_xfactor(nets, op);
+			}
+		}
+	}
+
+	return result;
+}
+
+std::string cover::to_action_hfactor(ucs::ConstNetlist nets) const {
+	std::string result;
+	if (is_null()) {
+		result += "[gnd]";
+	} else if (is_tautology()) {
+		result += "skip";
+	} else if (cubes.size() == 1) {
+		result += cubes[0].to_action(nets);
+	} else {
+		boolean::cube common = supercube();
+		if (common == 1) {
+			boolean::cover c_left, c_right;
+			partition(c_left, c_right);
+
+			result += c_left.to_action_hfactor(nets);
+			result.push_back(':');
+			result += c_right.to_action_hfactor(nets);
+		} else {
+			boolean::cover c = *this;
+			c.cofactor(common);
+
+			result += common.to_action(nets);
+			result.push_back(',');
+			result.push_back('(');
+			result += c.to_action_hfactor(nets);
+			result.push_back(')');
+		}
+	}
+
+	return result;
+}
+
+
+std::string cover::to_debug() const {
+	if (size() == 0) {
+		return "gnd";
+	}
+
+	std::string result;
+	for (int i = 0; i < size(); i++) {
+		if (i != 0) {
+			result.push_back(' ');
+		}
+		result += at(i).to_debug();
+	}
+	return result;
+}
+
+ostream &operator<<(ostream &os, cover m) {
+	os << m.to_debug();
 	return os;
 }
 
