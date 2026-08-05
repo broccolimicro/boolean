@@ -917,7 +917,7 @@ std::string cover::to_string_hfactor(ucs::ConstNetlist nets) const {
 
 std::string cover::to_action(ucs::ConstNetlist nets) const {
 	if (size() == 0) {
-		return "skip";
+		return "[gnd]";
 	}
 
 	std::string result;

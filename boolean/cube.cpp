@@ -1017,6 +1017,9 @@ std::string cube::to_string(ucs::ConstNetlist nets) const {
 			result += nets.netAt(i);
 		}
 	}
+	if (result.empty()) {
+		result += "vdd";
+	}
 	return result;
 }
 
@@ -1048,6 +1051,9 @@ std::string cube::to_action(ucs::ConstNetlist nets) const {
 			result += nets.netAt(i);
 			result.push_back(c[v+1]);
 		}
+	}
+	if (result.empty()) {
+		result += "skip";
 	}
 	return result;
 }
