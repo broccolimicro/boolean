@@ -2,7 +2,6 @@
 
 | Topic | Status | Evidence |
 | --- | --- | --- |
-| [1. Instability at single-variable gates](questions.md#1-instability-at-single-variable-gates) | Deferred by the maintainer | [B01](../BUGS) |
 | [2. Guard alternatives](questions.md#2-guard-alternatives) | Reachability and action semantics open | [HSE trace](../docs/architecture.md#guard-evaluation-from-hse) |
 | [3. Variable remapping](questions.md#3-variable-remapping) | Caller precondition open | [cube::apply](../boolean/cube.cpp) |
 | [4. Integer results](questions.md#4-integer-results) | Width and zero divisor policy open | [B02 and B03](../BUGS) |

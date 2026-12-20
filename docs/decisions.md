@@ -84,7 +84,14 @@ See [Espresso](examples.md#logic-minimization), [Mapping](../../common/common/ma
 - A stable remote assignment of a different binary level leaves the observed level unknown.
 - An unstable assignment of a different binary level makes the destination unstable.
 
-See [local_assign and remote_assign](../boolean/cube.cpp) and [PRS remote updates](../../prs/prs/simulator.cpp). The [single-variable gate question](../proposals/questions.md#1-instability-at-single-variable-gates) remains deferred.
+- **Pending** An unstable assignment is never vacuous, even when it leaves the stored level unchanged.
+- A repeated glitch can propagate from a wire already at X.
+- `sv_intersect` intersects the permitted levels at one UID.
+- `sv_union` joins the permitted levels at one UID.
+- **Pending** Physical `sv_and` returns low when either input is low, including when the other is X.
+- **Pending** Physical `sv_or` returns high when either input is high, including when the other is X.
+
+See [local_assign and remote_assign](../boolean/cube.cpp), [PRS remote updates](../../prs/prs/simulator.cpp) and [B01 and B09](../BUGS).
 
 ### Guards
 

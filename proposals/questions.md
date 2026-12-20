@@ -1,30 +1,5 @@
 # Questions for the maintainer
 
-## 1. Instability at single-variable gates
-
-### 1.1 Should a stable controlling input mask an unstable input?
-
-**Deferred.** Leave B01 open until the intended use of these gates is clear.
-
-Consider `cube::sv_and` and `cube::sv_or` when X means unstable. A stable
-but unknown level (`-`) is a separate case.
-
-| Interpretation | 0 AND X | 1 OR X | Consequence |
-| --- | --- | --- | --- |
-| A. Evaluate all possible input pairs | X | X | X supplies no pairs, so the result stays empty. |
-| B. Model a gate with a controlling input held stable | 0 | 1 | The output can stay stable throughout a glitch. |
-
-The [arithmetic wire rules](../../arithmetic/docs/decisions.md#gates-and-indication)
-require B for physical gates. The open question is whether these particular
-Boolean helpers represent physical gates or operations on sets of levels.
-
-**Recommendation for now.** Keep current behavior while the question is
-deferred. A change would affect both operand orders. A caller that needs
-physical masking would give us a concrete way to judge the tradeoff.
-
-**Check.** Use the full gate truth tables described in [B01](../BUGS).
-Keep literal set operations and whole-cube operations outside this change.
-
 ## 2. Guard alternatives
 
 ### 2.1 Can HSE evaluate a guard x OR y with both wires unknown?

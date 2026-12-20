@@ -1,12 +1,11 @@
 Known and suspected issues in boolean
 ====================================
 
-B01  Suspected incorrect propagation of instability through controlling inputs
+B01  Physical gates fail to mask X with a controlling input
      boolean/cube.cpp, cube::sv_and and cube::sv_or
 
-     Both operations return X whenever either input is X. If these methods
-     model physical gates, a stable controlling input may mask instability
-     on the other input. Confirm this interpretation before changing them.
+     Both operations return X whenever either input is X. Physical
+     gates must mask X when the other input controls the result.
 
        Operation    Inputs    Observed    Proposed physical gate result
        sv_and       0, X      X           0
@@ -26,9 +25,9 @@ B01  Suspected incorrect propagation of instability through controlling inputs
 
      The current behavior follows from evaluating a gate over sets of
      possible input levels. X is the empty set, so there are no input
-     pairs to evaluate. Decide whether a controlling level held stable
-     throughout a glitch should instead determine the physical output.
-     The sibling arithmetic library currently masks X in these two cases.
+     pairs to evaluate. Arithmetic already implements physical masking.
+     Keep the existing literal set helpers intact. For example, 0 and 1
+     intersect to X but their gate AND is 0.
 
      Scope and regression checks
      - Bok currently uses none of sv_and, sv_or, or sv_not.
@@ -55,3 +54,119 @@ B03  Exact unsigned division can return zero
      In boolean/unsigned_int.cpp operator/ tests divisor < iter, which
      excludes equality. Check subtraction independently before generalizing
      from this example to other exact multiples.
+
+B04  Subtraction produces incorrect difference bits
+     boolean/unsigned_int.cpp and boolean/signed_int.cpp, operator-
+
+     unsigned_int(1UL) - unsigned_int(1UL) returns [0,1] in increasing
+     bit order. The high bit is the final carry. Confirm whether it
+     belongs in the returned word. Even ignoring it, 1UL - 0UL gives
+     [0,1] instead of a low bit of 1. The loop over remaining dividend
+     bits omits the case where both the input bit and carry are high.
+     signed_int(-4L) - signed_int(0L) returns 0 instead of -4.
+     Check the overlapping sum bits against a + ~b + 1 independently
+     of the policy for widening and unsigned underflow.
+
+B05  Products can be wrong even for small constants
+     boolean/unsigned_int.cpp and boolean/signed_int.cpp, operator*
+
+     unsigned_int(7UL) * unsigned_int(3UL) gives 17 instead of 21.
+     Multiplication accumulates shifted partial products using operator+.
+     Retest after B02 to isolate any independent multiplier errors.
+     signed_int(-4L) * signed_int(-4L) gives -16 instead of 16.
+     The loop adds the sign bit's partial product with positive weight.
+     Check negative multipliers, both operand orders and sign extension.
+
+B06  Signed division loses magnitude and sign
+     boolean/signed_int.cpp, operator/
+
+     signed_int(-4L) / signed_int(-4L) gives 0 instead of 1.
+     The magnitude conversion complements negative words without adding
+     one. The quotient test excludes equality as in B03. The final sign
+     uses the updated remainder and converted divisor. Check all four
+     sign combinations with exact and inexact nonzero divisors after
+     isolating subtraction and comparison. Zero policy remains open.
+
+B07  Signed ordering reverses two negative operands
+     boolean/signed_int.cpp, operator<
+
+     signed_int(-4L) < signed_int(-3L) produces a null cover instead
+     of a tautology. Complementing both negative words reverses their
+     order, but the same-sign comparison uses the positive direction.
+     Check >, <= and >= as well. This case needs no width policy.
+
+B08  Signed addition can lose the result sign
+     boolean/signed_int.cpp, operator+
+
+     signed_int(-4L) + signed_int(-4L) gives 0 instead of -8 under
+     mathematical widening. The result needs another sign bit even
+     though the carry has stabilized. This input has no all-high sum
+     column in the overlapping bits. Keep this separate from B02.
+     Confirm widening versus wrapping in proposals/questions.md 4.1.
+
+Integer audit at 2054b3e
+-------------------------
+
+Use one-argument unsigned long and long constructors. Decode bits from
+least significant first with is_null() and is_tautology(). Interpret the
+returned signed width as two's complement. Compare all ordered pairs
+against mathematical results, truncating division toward zero. Exclude
+zero divisors and unsigned differences below zero. Counts include width
+policy differences and failures inherited from other operators.
+
+     Operation        Unsigned 0..7     Signed -4..3
+     Addition              9/64             25/64
+     Subtraction          36/36             42/64
+     Multiplication        3/64             30/64
+     Division             15/56             27/56
+     Less than             0/64             12/64
+
+Cross-library investigations at 2054b3e
+----------------------------------------
+
+These direct API observations compare arithmetic 0067422. Simulator
+reachability and which side should change remain open. X is -1 and
+U is 2 in cube::get. N and V denote 0 and 1.
+
+B09  Vacuity differs for unstable drives and missing slots
+     boolean/cube.cpp, vacuous_assign
+
+     With UID 0 initially X and stable=false, driving N or V leaves X
+     in both libraries. Boolean reports vacuous and arithmetic reports
+     nonvacuous. All other populated scalar pairs agree in both stability
+     modes. With an empty encoding and a stable V write at UID 0, Boolean
+     reports nonvacuous while arithmetic checks only overlapping slots.
+     Both libraries also call an unstable repeat of the same level
+     vacuous. Every unstable drive must be nonvacuous because another
+     glitch can propagate. The missing-slot example is a separate case.
+
+B10  Guard readiness differs for unknown or conflicting snapshots
+     boolean/cube.cpp and boolean/cover.cpp, passes_guard
+
+     Test one literal at UID 0 with an unrestricted assumption. Each
+     input pair below lists local then global. Compare arithmetic's
+     passesGuard with a bare variable or its wire negation.
+
+     Guard    Pairs           Boolean    Arithmetic
+       x      NX NV NU           0          -1
+       x      VU UU              1           0
+      ~x      NU UU              1           0
+      ~x      VU                 0          -1
+
+     Boolean can pass with unrestricted global knowledge. Arithmetic
+     treats a bare neutral root differently from a computed conflict.
+     Trace inputs through HSE enabled() before changing readiness or
+     tied actions. See proposals/questions.md section 2. For x AND y
+     and x OR y, all 36 cases per gate agreed on status and passing
+     actions when each global level was X, N or V and each local level
+     matched it or was U.
+
+B11  HSE preprocessing can discard a stable controlling wire
+     boolean/cover.cpp and ../hse/hse/simulator.cpp, stripped_encoding()
+
+     Minimize a cover containing only [X,V] and take its supercube.
+     The unsatisfiable product disappears, leaving [X,X] at these UIDs.
+     With global [X,V] and an unrestricted assumption, testing the second
+     wire high changes from passing to unstable. Removing a null term
+     preserves the Boolean function. Check whether HSE can supply this
+     wire state before changing the caller. See arithmetic BUGS H01.

@@ -1,5 +1,22 @@
 Boolean library work
 
+[ ] B01  Separate constraint and gate callers. Route single-UID set
+    operations to the existing sv_intersect and sv_union. Audit uses of
+    sv_and and sv_or before changing them. A literal rename would collide
+    with existing methods and replace different truth tables. Check that
+    low intersect high gives X and low union high gives unrestricted.
+
+[ ] B01  Implement physical sv_and and sv_or under their current names.
+    Low controls AND and high controls OR, including against X. Preserve
+    X against a noncontrolling input. Test all 16 ordered pairs per
+    operation, neighboring UIDs, word boundaries and the four NOT cases.
+
+[ ] B09  Make every unstable drive nonvacuous in vacuous_assign, including
+    repeated levels and a destination already at X. Test cube and cover
+    overloads, stable repeats, stable recovery, and absent writes separately.
+    Verify that another glitch can reach downstream logic even when the
+    stored level is unchanged.
+
 [ ] Add a focused guard regression next to CoverComplexTest.GuardFunctions.
     Use the four single-UID cases in docs/architecture.md. Check the exact
     readiness code and total.get(0) independently. Seed total with UID 0
@@ -22,9 +39,3 @@ Arithmetic investigations (independent of guard work)
     width and sign extension separately.
 [ ] B03  Cover 1 / 1 and exact multiples with nonzero divisors. Compare
     against native unsigned division and isolate subtraction failures.
-
-Deferred
-
-[ ] B01 remains open by maintainer request. Revisit when the intended use
-    of the single-variable gates is settled. See proposals/questions.md
-    for the alternatives and BUGS for the truth-table checks.

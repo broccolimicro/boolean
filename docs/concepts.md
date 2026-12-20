@@ -38,7 +38,13 @@ in a simulator. The distinction matters when interpreting a result.
 
 For example, intersecting `x` and `~x` leaves no satisfying assignment.
 An unstable wire in a state can still participate in guard evaluation.
-The single-variable gate interpretation is under review in [B01](../BUGS).
+For constraints, use `sv_intersect` and `sv_union`. The current
+`sv_and` and `sv_or` propagate X even with a controlling input.
+[The physical gate rules](decisions.md#state-and-assignment) require
+low AND X to stay low and high OR X to stay high. See [B01](../BUGS).
+
+A repeated unstable drive can generate a new glitch even when the stored
+level stays the same. The vacuity check still misses this case (B09).
 
 ## Exact alternatives and single-cube approximations
 
