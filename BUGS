@@ -1,0 +1,57 @@
+Known and suspected issues in boolean
+====================================
+
+B01  Suspected incorrect propagation of instability through controlling inputs
+     boolean/cube.cpp, cube::sv_and and cube::sv_or
+
+     Both operations return X whenever either input is X. If these methods
+     model physical gates, a stable controlling input may mask instability
+     on the other input. Confirm this interpretation before changing them.
+
+       Operation    Inputs    Observed    Proposed physical gate result
+       sv_and       0, X      X           0
+       sv_or        1, X      X           1
+
+     Both operand orders give the same result. Here X means unstable
+     (cube::get returns -1). The unknown value '-' (2) is distinct.
+     A controlling input already masks an unknown input in both gates.
+
+     Reproduce with a single literal at UID 0.
+
+       boolean::cube c;
+       c.set(0, 0);
+       c.sv_and(0, -1);  // c.get(0) returns -1
+       c.set(0, 1);
+       c.sv_or(0, -1);   // c.get(0) returns -1
+
+     The current behavior follows from evaluating a gate over sets of
+     possible input levels. X is the empty set, so there are no input
+     pairs to evaluate. Decide whether a controlling level held stable
+     throughout a glitch should instead determine the physical output.
+     The sibling arithmetic library currently masks X in these two cases.
+
+     Scope and regression checks
+     - Bok currently uses none of sv_and, sv_or, or sv_not.
+     - Check all 16 ordered input pairs for each binary gate. Include
+       noncontrolling cases 1 AND X and 0 OR X, which should remain X.
+     - No discrepancy was found in sv_not. It swaps 0 and 1 and preserves
+       X and '-'. Include these four cases in the regression tests.
+     - Keep sv_intersect, sv_union, and whole-cube set operations separate
+       from this gate behavior.
+
+B02  A carry into two high bits loses the sum bit
+     At 886b846, inspect (boolean::unsigned_int(3UL) + boolean::unsigned_int(3UL)).bits
+     using is_null() for 0 and is_tautology() for 1. In increasing bit
+     order the result is [0,0,1] (4), expected [0,1,1] (6).
+     Repeating with boolean::signed_int(3L) gives [0,0,1], which also
+     fails to encode positive 6. Both operator+ implementations omit
+     the all-high case from the sum expression for overlapping bits.
+     Check signed result width separately. UnsignedIntTest.Addition
+     checks symbolic width and non-null outputs, missing this input.
+
+B03  Exact unsigned division can return zero
+     At 886b846, (boolean::unsigned_int(1UL) / boolean::unsigned_int(1UL))
+     has one bit with is_null() true. Expected a tautology for quotient 1.
+     In boolean/unsigned_int.cpp operator/ tests divisor < iter, which
+     excludes equality. Check subtraction independently before generalizing
+     from this example to other exact multiples.

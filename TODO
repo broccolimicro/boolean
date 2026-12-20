@@ -1,0 +1,30 @@
+Boolean library work
+
+[ ] Add a focused guard regression next to CoverComplexTest.GuardFunctions.
+    Use the four single-UID cases in docs/architecture.md. Check the exact
+    readiness code and total.get(0) independently. Seed total with UID 0
+    low to expose a missing write. Keep HSE scheduling and gate semantics
+    out of this test. Run the focused suite and full binary per docs/development.md.
+
+[ ] Trace guard reachability in HSE before changing tied actions.
+    See proposals/questions.md section 2 for the two cases already
+    checked directly. Verify the inputs at enabled() and the state
+    consumed after fire(). Keep reachability open until verified.
+
+[ ] Check whether HSE graph merging and synthesis can supply duplicate
+    destination UIDs to cube::apply. Use the order-sensitive example in
+    proposals/questions.md section 3 before changing remapping behavior.
+
+Arithmetic investigations (independent of guard work)
+
+[ ] B02  Start with unsigned 3 + 3. Check every bit against 6 and all
+    pairs of two-bit operands against native addition. Review signed
+    width and sign extension separately.
+[ ] B03  Cover 1 / 1 and exact multiples with nonzero divisors. Compare
+    against native unsigned division and isolate subtraction failures.
+
+Deferred
+
+[ ] B01 remains open by maintainer request. Revisit when the intended use
+    of the single-variable gates is settled. See proposals/questions.md
+    for the alternatives and BUGS for the truth-table checks.
